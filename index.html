@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#100e16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>灰燼の王都 | Pixel RPG</title>
+<style>
+:root{
+  --bg:#100e16;--panel:#211d2a;--panel2:#2b2535;--line:#75617a;--gold:#e1c17d;
+  --text:#eee6da;--muted:#b3a5b7;--red:#c66c70;--green:#83ad83;--blue:#81a8c7;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:ui-monospace,"SFMono-Regular",Menlo,monospace}
+body{overscroll-behavior:none}
+button,input,select{font:inherit}
+button{color:var(--text);background:#342c3e;border:2px solid #897392;border-radius:0;padding:10px 11px;min-height:42px;cursor:pointer;box-shadow:inset -2px -2px #17131e}
+button:active{transform:translate(1px,1px);background:#4b3d55;box-shadow:none}
+button:disabled{opacity:.38;cursor:not-allowed}
+input,select{background:#15121c;color:var(--text);border:2px solid var(--line);padding:10px;border-radius:0;min-height:42px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#app{width:min(760px,100%);min-height:100svh;margin:auto;padding:10px 10px calc(82px + env(safe-area-inset-bottom));background:linear-gradient(#1b1723,#100e16)}
+.hidden{display:none!important}
+.pixel{image-rendering:pixelated;image-rendering:crisp-edges}
+.topbar{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;margin-bottom:9px}
+.iconbtn{width:44px;height:44px;padding:0;display:grid;place-items:center;border-color:var(--gold);font-size:22px}
+.hamb{display:flex;flex-direction:column;gap:5px}.hamb i{width:21px;height:2px;background:var(--gold);display:block}
+.status{border:2px solid var(--line);background:#18151f;padding:5px 8px;font-size:10px;line-height:1.55;min-width:0}
+.status .name{font-weight:bold;color:var(--gold);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status .vitals{color:#e8deda}.questbtn{font-size:10px;min-width:57px;padding:5px;border-color:#9c8555}
+.scene-wrap{position:relative;border:3px solid #7f6a83;background:#17151e;box-shadow:0 3px 0 #08070b}
+#world{display:block;width:100%;height:auto;aspect-ratio:320/180;background:#282638}
+.scene-name{position:absolute;left:7px;top:7px;background:#0d0c12d9;border:1px solid #8f7b8e;padding:5px 7px;font-size:10px;color:#f0dcae}
+.scene-weather{position:absolute;right:7px;top:7px;background:#0d0c12bd;padding:4px 6px;font-size:9px;color:#d2c6d4}
+.message{margin-top:9px;background:#211d2a;border:2px solid var(--line);padding:10px;min-height:85px}
+.message h1{font-size:13px;color:var(--gold);margin:0 0 6px}
+.message p{font-size:11px;line-height:1.65;margin:0;white-space:pre-line}
+.objective{font-size:10px;color:var(--muted);margin-top:7px;border-top:1px dashed #5f5065;padding-top:6px}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}
+.actions button{font-size:11px}
+.bottomnav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:0;width:min(760px,100%);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#17131e;border-top:2px solid #625269}
+.bottomnav button{font-size:11px;min-height:44px}
+.bottomnav small{display:block;font-size:9px;color:#c8b9c9}
+.overlay{position:fixed;z-index:20;inset:0;background:#07060bdc;overflow:auto;padding:14px 10px calc(20px + env(safe-area-inset-bottom));display:flex;align-items:flex-start;justify-content:center}
+.window{width:min(700px,100%);margin:auto;background:#1d1925;border:3px solid #927b93;box-shadow:0 0 0 3px #0b0910,0 12px 38px #000;padding:13px}
+.window-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;border-bottom:1px solid #6c5a72;padding-bottom:8px}
+.window-head h2{font-size:14px;color:var(--gold);margin:0}
+.closebtn{min-height:34px;padding:4px 8px;font-size:10px}
+.small{font-size:10px;color:var(--muted);line-height:1.6}
+.muted{color:var(--muted)}.gold{color:var(--gold)}.good{color:var(--green)}.bad{color:var(--red)}
+.card{border:1px solid #66556e;background:#282230;padding:9px;margin:7px 0;font-size:11px;line-height:1.55}
+.card-title{color:var(--gold);font-weight:bold;margin-bottom:4px}
+.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.portrait{width:100%;min-height:130px;background:#17141e;border:2px solid #6b596f;display:grid;place-items:center}
+.equip-slot{background:#17141e;border:1px dashed #8a7591;min-height:39px;padding:5px 6px;font-size:9px;margin:4px 0}
+.inventory-list{max-height:360px;overflow:auto}
+.inventory-item{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:7px;border-bottom:1px solid #514453;font-size:10px}
+.inventory-item button{min-height:29px;padding:4px 7px;font-size:9px}
+.slot-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.equip-layout{display:grid;grid-template-columns:1fr 1.15fr 1fr;grid-template-rows:auto auto auto;gap:4px;align-items:center;margin:6px 0}
+.equip-layout .neck{grid-column:2;grid-row:1}.equip-layout .earl{grid-column:1;grid-row:1}.equip-layout .earr{grid-column:3;grid-row:1}.equip-layout .ringl{grid-column:1;grid-row:2}.equip-layout .hero-cell{grid-column:2;grid-row:2;min-height:112px}.equip-layout .ringr{grid-column:3;grid-row:2}.equip-layout .boots{grid-column:2;grid-row:3}
+.equip-layout .equip-slot{text-align:center;min-height:45px;display:grid;place-content:center;font-size:8px;padding:3px}
+.dialogue-layout{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:10px;min-height:116px}
+.dialogue-person{height:96px;display:grid;place-items:end center}
+.dialogue-person canvas{width:70px;height:96px;image-rendering:pixelated}
+.dialogue-name{font-size:10px;color:var(--gold);text-align:center}
+.dialogue-text{border:2px solid #8a7591;padding:12px;min-height:86px;font-size:12px;line-height:1.7;background:#15121b;white-space:pre-line}
+.dialogue-footer{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:9px}
+.battle-top{display:flex;justify-content:space-between;gap:12px}
+.battle-sprite{width:100%;height:140px;background:linear-gradient(#29263a,#423343 72%,#29282e 72%);display:grid;place-items:center;border:2px solid #69566e;margin:8px 0}
+.battle-sprite canvas{width:190px;height:120px;image-rendering:pixelated}
+.bar{height:9px;background:#453744;border:1px solid #0e0c12;margin:4px 0 7px}
+.bar span{display:block;height:100%;background:#a64f60}
+.bar.mp span{background:#628bb5}.bar.enemy span{background:#b97a51}
+.battle-log{min-height:50px;padding:8px;background:#17141d;border:1px solid #615064;font-size:10px;line-height:1.55;margin:8px 0}
+.battle-buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.battle-buttons button{font-size:11px}
+#modal{z-index:25}
+#battle-cutin{z-index:35;background:#09070cf2}
+.cutin-title{font-size:18px;color:var(--gold);letter-spacing:2px;text-shadow:3px 3px #613d4b}
+.cutin-sub{font-size:10px;color:#c4b6c6;margin-top:8px}
+#toast{position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom));width:max-content;max-width:90%;background:#312838;border:2px solid var(--gold);padding:9px 13px;font-size:11px;display:none;box-shadow:0 4px 14px #000}
+#creator{position:fixed;z-index:30;inset:0;background:radial-gradient(ellipse at 50% 30%,#34283c,#100e16 70%);display:flex;align-items:center;justify-content:center;padding:15px}
+.creator-window{width:min(550px,100%);background:#1d1925;border:3px solid #927b93;padding:15px;box-shadow:0 0 0 4px #09080d,0 15px 45px #000}
+.logo{font-size:clamp(20px,6vw,30px);text-align:center;color:var(--gold);letter-spacing:2px;text-shadow:3px 3px #473344;margin:5px 0}
+.subtitle{text-align:center;font-size:9px;letter-spacing:2px;color:#bcaec1;margin-bottom:12px}
+.creator-preview{display:flex;justify-content:center;align-items:center;height:120px;background:#17141e;border:1px solid #67576c;margin:10px 0}
+.creator-preview canvas{width:100px;height:110px;image-rendering:pixelated}
+.formrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.formfield{display:flex;flex-direction:column;gap:4px;margin:7px 0}
+.formfield label{font-size:10px;color:var(--muted)}
+.formfield input[type=color]{width:100%;padding:3px;height:42px}
+.startbtn{width:100%;margin-top:10px;background:#4a3748;border-color:var(--gold);font-weight:bold;color:#f4dfad}
+.loading-overlay{position:fixed;z-index:40;inset:0;background:#09080df5;display:grid;place-items:center;text-align:center}
+.loading-inner{width:210px}.loading-stage{height:74px;position:relative;border-bottom:4px solid #62506b;overflow:hidden}
+.loading-walker{position:absolute;bottom:4px;left:0;width:28px;height:42px;animation:walk 1s steps(4) infinite}
+.loading-walker:before{content:"";display:block;width:15px;height:15px;background:#b99c90;box-shadow:4px 12px 0 2px #5b4653,0 28px 0 -2px #8a6d65,10px 28px 0 -2px #8a6d65}
+@keyframes walk{0%{transform:translateX(0)}100%{transform:translateX(176px)}}
+@media(min-width:600px){#app{padding-top:16px}.actions{grid-template-columns:repeat(3,1fr)}.message p{font-size:12px}.status{font-size:11px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <button class="iconbtn" data-act="menu" aria-label="メニュー"><span class="hamb"><i></i><i></i><i></i></span></button>
+    <div class="status">
+      <div class="name"><span id="ui-name">旅人</span>　Lv.<span id="ui-level">1</span>　<span id="ui-place">焼け跡の村</span></div>
+      <div class="vitals">HP <span id="ui-hp">30/30</span>　MP <span id="ui-mp">8/8</span>　G <span id="ui-gold">20</span></div>
+    </div>
+    <button class="questbtn" data-act="quests">クエスト<br>一覧</button>
+  </header>
+  <div class="scene-wrap">
+    <canvas id="world" class="pixel" width="320" height="180" aria-label="ドット絵の冒険フィールド"></canvas>
+    <div class="scene-name" id="scene-name">灰に沈む村</div>
+    <div class="scene-weather" id="scene-weather">薄暮</div>
+  </div>
+  <section class="message">
+    <h1 id="msg-title">灰の中で、目を覚ます。</h1>
+    <p id="msg-body">遠くで鐘が鳴っている。村は炎に呑まれ、見慣れた景色はもうない。</p>
+    <div class="objective">現在の目的：<span id="ui-objective">王都へたどり着く</span></div>
+  </section>
+  <section class="actions" id="actions"></section>
+</div>
+<nav class="bottomnav">
+  <button data-act="bag">🎒 バッグ<small>装備・アイテム</small></button>
+  <button data-act="map">🗺 地域マップ<small>行き先を確認</small></button>
+  <button data-act="magic">✧ 魔法<small>習得・セット</small></button>
+</nav>
+
+<div id="creator">
+  <div class="creator-window">
+    <div class="logo">灰燼の王都</div>
+    <div class="subtitle">ASHEN CAPITAL — A PIXEL DARK FANTASY RPG</div>
+    <p class="small" style="text-align:center">旅人よ、灰の向こうにある王都を目指せ。</p>
+    <div class="creator-preview"><canvas id="creator-sprite" width="80" height="100"></canvas></div>
+    <div class="formfield"><label for="char-name">旅人の名前</label><input id="char-name" maxlength="12" autocomplete="off" placeholder="名前を入力（空欄なら「旅人」）"></div>
+    <div class="formrow">
+      <div class="formfield"><label for="hair-color">髪色</label><input id="hair-color" type="color" value="#392b35"></div>
+      <div class="formfield"><label for="cloth-color">服の色</label><input id="cloth-color" type="color" value="#817080"></div>
+    </div>
+    <div class="formfield"><label for="origin">旅人の出自</label>
+      <select id="origin"><option value="wanderer">平民の旅人 — 標準型</option><option value="guard">村の自警団 — 防御寄り</option><option value="hunter">森の狩人 — 攻撃寄り</option></select>
+    </div>
+    <button class="startbtn" id="start-game">この姿で旅を始める　▶</button>
+    <p class="small" style="text-align:center;margin-bottom:0">操作：画面のボタンをタップ。セーブはメニューから。</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="modal">
+  <div class="window">
+    <div class="window-head"><h2 id="modal-title">メニュー</h2><button class="closebtn" data-act="close">閉じる ✕</button></div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+<div class="overlay hidden" id="dialogue-modal">
+  <div class="window">
+    <div class="dialogue-layout">
+      <div class="dialogue-person"><canvas id="dialogue-you" width="64" height="88"></canvas><div class="dialogue-name" id="dialogue-you-name">あなた</div></div>
+      <div class="dialogue-person"><canvas id="dialogue-npc" width="64" height="88"></canvas><div class="dialogue-name" id="dialogue-npc-name">？？？</div></div>
+    </div>
+    <div class="dialogue-text" id="dialogue-text"></div>
+    <div class="dialogue-footer"><span class="small">会話</span><button data-act="dialogue-next">次へ ▶</button></div>
+  </div>
+</div>
+<div class="loading-overlay hidden" id="battle-cutin"><div><div class="cutin-title">魔物が立ちはだかった</div><div class="cutin-sub">剣を抜け。ここからは一対一の戦いだ。</div><div class="loading-stage" style="margin:18px auto 0;width:200px"><div class="loading-walker"></div></div></div></div>
+<div class="overlay hidden" id="battle-modal">
+  <div class="window">
+    <div class="window-head"><h2>⚔ 遭遇戦</h2><span class="small">一対一の戦闘</span></div>
+    <div class="battle-top"><div style="flex:1"><div class="card-title" id="battle-enemy-name">魔物</div><div class="small">敵 HP <span id="battle-enemy-hp">0/0</span></div><div class="bar enemy"><span id="battle-enemy-bar"></span></div></div><div style="text-align:right"><div class="small" id="battle-area">平原</div><div class="small">あなた HP <span id="battle-player-hp">0/0</span></div><div class="bar"><span id="battle-player-bar"></span></div><div class="small">MP <span id="battle-player-mp">0/0</span></div><div class="bar mp"><span id="battle-mp-bar"></span></div></div></div>
+    <div class="battle-sprite"><canvas id="enemy-sprite" width="150" height="90"></canvas></div>
+    <div class="battle-log" id="battle-log">敵が立ちはだかった。</div>
+    <div class="battle-buttons">
+      <button data-act="battle-attack">剣で攻撃</button>
+      <button data-act="battle-magic">魔法を選ぶ</button>
+      <button data-act="battle-potion">ポーション</button>
+      <button data-act="battle-run">逃げる</button>
+    </div>
+  </div>
+</div>
+<div class="loading-overlay hidden" id="loading">
+  <div class="loading-inner"><div class="gold" style="font-size:14px;margin-bottom:12px">旅路を読み込み中…</div><div class="loading-stage"><div class="loading-walker"></div></div><div class="small" style="margin-top:12px">灰の風が吹いている。</div></div>
+</div>
+<div id="toast"></div>
+
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const locations={
+ village:{name:'焼け跡の村',desc:'燃え尽きた家々の間を、灰が静かに舞っている。ここに戻る理由は、もうない。',weather:'灰の降る夕暮れ',scene:0},
+ road:{name:'王都への街道',desc:'石畳の道が、遠くの城壁へと続いている。背後には煙が細く立ち上る。',weather:'曇天',scene:1},
+ capital:{name:'王都',desc:'城壁の内側には人々の声が戻っている。街の中心には、巨大な宮殿がそびえる。',weather:'薄曇り',scene:2},
+ plain:{name:'薄暮の平原',desc:'風に揺れる草の向こうに、魔物の影が見え隠れする。',weather:'風の吹く平原',scene:3},
+ forest:{name:'囁きの森',desc:'枝葉が空を覆い、足元には淡い緑の光が漂う。奥へ行くほど空気が冷たい。',weather:'深い森',scene:4},
+ hill:{name:'黒岩の丘',desc:'黒い岩が地面から突き出す荒れた丘。遠くに、古い石碑が見える。',weather:'岩塵の舞う丘',scene:5}
+};
+const items={
+ '回復薬':{type:'potion',desc:'HPを30回復',effect:'hp',amount:30},
+ '魔力薬':{type:'potion',desc:'MPを12回復',effect:'mp',amount:12},
+ '状態異常薬':{type:'potion',desc:'状態異常を回復',effect:'clean'},
+ '灰狼の牙':{type:'material',desc:'鍛造に使う魔物の素材'},
+ '黒鉄鉱':{type:'material',desc:'硬度の高い黒い鉱石'},
+ '古樹の枝':{type:'material',desc:'森に生える古木の枝'},
+ '干し肉':{type:'food',desc:'旅人向けの保存食'},
+ '薬草':{type:'material',desc:'薬の材料'},
+ '炎核':{type:'material',desc:'炎属性武器の鍛造素材'},'水晶片':{type:'material',desc:'水属性武器の鍛造素材'},'古樹の魔晶':{type:'material',desc:'草属性武器の鍛造素材'},'夜石':{type:'material',desc:'闇属性武器の鍛造素材'},'聖片':{type:'material',desc:'光属性武器の鍛造素材'}
+};
+const accessories={
+ '森守りの首飾り':{slot:'neck',bonus:{def:8},desc:'防御力 +8%'},
+ '灰銀の指輪':{slot:'ring',bonus:{atk:7},desc:'攻撃力 +7%'},
+ '薄明のイヤリング':{slot:'ear',bonus:{mp:8},desc:'最大MP +8%'},
+ '黒岩の指輪':{slot:'ring',bonus:{def:12},desc:'防御力 +12%'},
+ '夜渡りのイヤリング':{slot:'ear',bonus:{atk:5},desc:'攻撃力 +5%'},
+ '王都の護符':{slot:'neck',bonus:{hp:10},desc:'最大HP +10%'}
+};
+const spells={
+ '火花':{element:'炎',cost:3,power:13,status:'火傷',chance:.35,desc:'小さな炎を放ち、火傷を狙う。'},
+ '水泡':{element:'水',cost:4,power:15,status:'泡',chance:.4,desc:'水の弾で敵を包み込む。'},
+ '若葉の吸命':{element:'草',cost:4,power:12,status:'MP吸収',chance:.55,desc:'敵のMPを吸い取る。'},
+ '影縫い':{element:'闇',cost:5,power:18,status:'鈍足',chance:.4,desc:'影を縫い止め、動きを鈍らせる。'},
+ '浄光':{element:'光',cost:5,power:10,status:'治療',chance:1,desc:'味方の状態異常をすべて回復する。'}
+};
+const enemyDefs={
+ plain:[{name:'草原の小鬼',icon:'goblin',hp:22,atk:5,def:1,xp:8,gold:8,drop:'薬草',element:'草'},
+ {name:'迷い牙の獣',icon:'boar',hp:28,atk:6,def:2,xp:10,gold:10,drop:'炎核',element:'炎'}],
+ forest:[{name:'森の屍狼',icon:'wolf',hp:30,atk:6,def:2,xp:15,gold:15,drop:'灰狼の牙',element:'闇'},
+ {name:'樹皮の異形',icon:'treant',hp:36,atk:6,def:3,xp:18,gold:18,drop:'古樹の枝',element:'草'}],
+ hill:[{name:'岩角の獣',icon:'rockbeast',hp:43,atk:7,def:2,xp:25,gold:25,drop:'黒鉄鉱',element:'水'},
+ {name:'黒岩の番人',icon:'golem',hp:52,atk:8,def:3,xp:32,gold:30,drop:'黒鉄鉱',element:'闇'}]
+};
+const fresh=()=>({
+ started:false,name:'旅人',hair:'#392b35',cloth:'#817080',origin:'wanderer',
+ location:'village',level:1,xp:0,gold:20,hp:30,maxHp:30,mp:8,maxMp:8,atk:6,def:2,
+ weapon:'',armor:'',weaponElement:null,weaponBonus:0,armorBonus:0,
+ inventory:{'回復薬':2,'魔力薬':1,'状態異常薬':1,'薬草':0,'灰狼の牙':0,'黒鉄鉱':0,'古樹の枝':0,'干し肉':0,'炎核':0,'水晶片':0,'古樹の魔晶':0,'夜石':0,'聖片':0},
+ equipment:{neck:null,ringL:null,ringR:null,earL:null,earR:null,boots:null},
+ potionSlots:['回復薬','魔力薬','状態異常薬'],learned:[],magicSlots:[null,null,null,null],
+ smithLevel:0,flags:{capital:false,starter:false,magic:false,forest:false,hill:false,chest:false,smith:false,shop:false},
+ quest:{magic:false,magicDone:false,smith:false,smithDone:false,forest:false,forestDone:false,light:false,lightDone:false,citizen:false,citizenDone:false,shop:false,shopDone:false},
+ counts:{plainKills:0,forestKills:0,hillKills:0},status:null,day:1,saveVersion:2
+});
+let state=fresh(),battle=null,dialogue=null,ambient=null,ambientTimer=null,musicMode='calm',musicEnabled=true;
+function playSfx(kind){if(!musicEnabled)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const c=ambient||new AC();if(c.state==='suspended')c.resume();const cfg={slash:[520,180,.13,'sawtooth'],magic:[360,740,.24,'triangle'],hit:[125,70,.16,'square'],victory:[440,660,.34,'triangle'],forge:[105,70,.12,'square'],chest:[280,560,.35,'sine']}[kind]||[220,330,.12,'triangle'];const o=c.createOscillator(),g=c.createGain();o.type=cfg[3];o.frequency.setValueAtTime(cfg[0],c.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(35,cfg[1]),c.currentTime+cfg[2]);g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.035,c.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+cfg[2]);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+cfg[2]+.02)}catch(e){}}
+const clone=o=>JSON.parse(JSON.stringify(o));
+function notify(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.style.display='none',2300)}
+function safeText(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function totalBonus(key){let n=0;Object.values(state.equipment).forEach(v=>{if(v&&accessories[v]?.bonus[key])n+=accessories[v].bonus[key]});return n}
+function stats(){return {atk:Math.floor((state.atk+state.weaponBonus)*(1+totalBonus('atk')/100)),def:Math.floor((state.def+state.armorBonus)*(1+totalBonus('def')/100)),maxHp:Math.floor(state.maxHp*(1+totalBonus('hp')/100)),maxMp:Math.floor(state.maxMp*(1+totalBonus('mp')/100))}}
+function objective(){if(!state.flags.capital)return'王都へたどり着く';if(!state.flags.starter)return'冒険者ギルドで装備を受け取る';if(!state.flags.magic)return'ギルドの魔法習得試験を進める';if(!state.flags.forest)return'囁きの森を調査する';if(!state.flags.hill)return'黒岩の丘の奥を探索する';return'王都と周辺地域を自由に探索する'}
+function updateUI(){
+ const st=stats();$('ui-name').textContent=state.name;$('ui-level').textContent=state.level;$('ui-place').textContent=locations[state.location].name;
+ $('ui-hp').textContent=`${state.hp}/${st.maxHp}`;$('ui-mp').textContent=`${state.mp}/${st.maxMp}`;$('ui-gold').textContent=state.gold;
+ $('ui-objective').textContent=objective();$('scene-name').textContent=locations[state.location].name;$('scene-weather').textContent=locations[state.location].weather;
+ $('msg-title').textContent=locations[state.location].name;$('msg-body').textContent=locations[state.location].desc;
+ drawWorld();renderActions();
+}
+function rect(ctx,x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function drawHero(ctx,x,y,scale=1,colors=null){
+ const hair=colors?.hair||state.hair,cloth=colors?.cloth||state.cloth;
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ rect(ctx,7,1,10,3,'#17131c');rect(ctx,5,4,14,11,'#c99f87');rect(ctx,4,3,15,4,hair);rect(ctx,3,6,4,9,hair);rect(ctx,16,5,4,6,hair);rect(ctx,8,9,2,2,'#28202a');rect(ctx,14,9,2,2,'#28202a');
+ rect(ctx,5,15,14,15,cloth);rect(ctx,2,17,4,12,cloth);rect(ctx,18,17,4,12,cloth);rect(ctx,7,29,4,8,'#44303c');rect(ctx,14,29,4,8,'#44303c');rect(ctx,6,36,6,3,'#17131c');rect(ctx,14,36,6,3,'#17131c');
+ rect(ctx,9,17,7,2,'#d4b16f');const blade=({炎:'#e28b54',水:'#79b6d5',草:'#8eae69',闇:'#a78ac3',光:'#f1df9a'}[state.weaponElement]||'#aaa0a1');rect(ctx,19,20,2,13,blade);rect(ctx,18,18,4,4,'#d6c8a6');
+ ctx.restore();
+}
+function drawTree(ctx,x,y,s=1){ctx.save();ctx.translate(x,y);ctx.scale(s,s);rect(ctx,13,22,7,20,'#4b372e');rect(ctx,5,10,23,20,'#263b32');rect(ctx,9,1,16,17,'#344c3b');rect(ctx,13,6,3,3,'#668064');ctx.restore()}
+function drawWorld(){
+ const c=$('world'),ctx=c.getContext('2d');ctx.clearRect(0,0,320,180);let id=locations[state.location].scene;
+ let sky=['#272535','#323044','#3a3444','#5a5260','#172b31','#302f3a'][id];
+ rect(ctx,0,0,320,180,sky);
+ // stars / moon
+ if(id!==2){rect(ctx,248,19,18,18,'#d6c9a3');rect(ctx,252,16,18,18,sky);for(let i=0;i<16;i++){let x=(i*47+19)%310,y=(i*23+9)%75;rect(ctx,x,y,1,1,'#c3b8ba')}}
+ if(id===0){ // burning village ruins
+  rect(ctx,0,126,320,54,'#343037');rect(ctx,0,139,320,41,'#27242c');
+  for(let x=15;x<320;x+=46){rect(ctx,x,85,34,48,'#4a3b3a');rect(ctx,x-4,80,42,9,'#2b252b');rect(ctx,x+5,92,7,13,'#27232b');rect(ctx,x+22,101,5,25,'#28222a');rect(ctx,x+11,125,3,4,'#d37b48')}
+  for(let i=0;i<7;i++){let x=(i*41+7)%320;rect(ctx,x,119-(i%3)*8,2,10,'#d8874c')}
+ }else if(id===1){ // road toward walls
+  rect(ctx,0,130,320,50,'#4b433f');rect(ctx,0,146,320,34,'#333039');rect(ctx,105,90,110,45,'#665966');rect(ctx,94,80,132,14,'#4a3c4d');rect(ctx,100,64,14,26,'#726475');rect(ctx,205,64,14,26,'#726475');rect(ctx,146,98,25,37,'#292333');rect(ctx,156,103,5,22,'#d3b975');for(let x=0;x<320;x+=32)rect(ctx,x,151,15,3,'#75635a');
+ }else if(id===2){ // capital streets and palace
+  rect(ctx,0,120,320,60,'#48404a');rect(ctx,0,145,320,35,'#332e39');
+  rect(ctx,92,30,136,93,'#625565');rect(ctx,82,26,156,12,'#3b3144');rect(ctx,111,7,18,31,'#55465e');rect(ctx,190,7,18,31,'#55465e');rect(ctx,140,62,40,61,'#332a3c');rect(ctx,150,78,20,45,'#1b1722');
+  rect(ctx,0,101,67,41,'#554856');rect(ctx,253,99,67,43,'#554856');rect(ctx,22,112,12,17,'#1e1924');rect(ctx,280,110,12,17,'#1e1924');
+  for(let x=0;x<320;x+=40){rect(ctx,x,151,24,3,'#81716c')}
+ }else if(id===3){ // plains
+  rect(ctx,0,113,320,67,'#4f5943');rect(ctx,0,134,320,46,'#303d36');rect(ctx,0,106,320,8,'#687052');
+  for(let i=0;i<33;i++){let x=(i*53+8)%320,y=110+(i*17)%55;rect(ctx,x,y,2,7,'#8a8b5d');rect(ctx,x+2,y+4,3,2,'#b1a16a')}
+  rect(ctx,218,71,45,42,'#3e4141');rect(ctx,231,57,22,17,'#494b48');
+ }else if(id===4){ // deep forest
+  rect(ctx,0,124,320,56,'#222f2b');for(let x=-8;x<340;x+=42)drawTree(ctx,x,65+(x%3)*5,1.15);
+  rect(ctx,0,140,320,40,'#1b2725');for(let i=0;i<9;i++){let x=(i*39+13)%320;rect(ctx,x,143+(i%3)*8,3,2,'#8aa46e')}
+ }else{ // rocky hill
+  rect(ctx,0,123,320,57,'#38363c');for(let i=0;i<14;i++){let x=(i*29)%320,y=104+(i*11)%49;rect(ctx,x,y,18,12,'#55515b');rect(ctx,x+3,y-4,10,5,'#66606a')}
+  rect(ctx,237,49,34,76,'#665e68');rect(ctx,230,43,48,9,'#423b49');rect(ctx,247,62,4,33,'#27222d');
+ }
+ // foreground path
+ if(id>=1){rect(ctx,145,129,31,51,'#6b5b55');rect(ctx,153,130,13,50,'#81706a')}
+ // Player sprite
+ rect(ctx,142,166,38,5,'#17131c');
+ drawHero(ctx,145,116,1.45);
+ // decorative pixel mist
+ if(id===0||id===4||id===5){for(let i=0;i<6;i++){let x=(i*59+13)%320,y=40+(i*31)%100;rect(ctx,x,y,7,1,'#a8a1ad55')}}
+}
+function drawPortrait(canvas,kind,colors){
+ const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
+ if(kind==='hero'){
+  const scale=Math.min(2,(canvas.height-8)/39,(canvas.width-8)/22);
+  const x=(canvas.width-21*scale)/2;
+  const y=canvas.height-39*scale-4;
+  drawHero(ctx,x,y,scale,colors||{hair:state.hair,cloth:state.cloth});
+  return;
+}
+ const palette={gate:['#c49a85','#574b58','#6c6a7a'],guild:['#c59e86','#473d4c','#9a835c'],mage:['#d5b18f','#d4d0dc','#4d5277'],smith:['#b88970','#4a3430','#80604a'],shop:['#d1ac91','#69533d','#8a9b6d'],citizen:['#c69c82','#473a44','#8d6470']};
+ const p=palette[kind]||palette.citizen;
+ const x=canvas.width/2-12,y=canvas.height-58;
+ rect(ctx,x+5,y,14,14,p[0]);rect(ctx,x+3,y-2,18,6,p[1]);rect(ctx,x+2,y+4,4,11,p[1]);rect(ctx,x+7,y+8,2,2,'#241b24');rect(ctx,x+15,y+8,2,2,'#241b24');
+ rect(ctx,x+2,y+15,21,26,p[2]);rect(ctx,x-1,y+19,5,18,p[2]);rect(ctx,x+21,y+19,5,18,p[2]);rect(ctx,x+7,y+39,5,12,'#3a2e39');rect(ctx,x+15,y+39,5,12,'#3a2e39');
+}
+function startGame(){
+ if(state.started)return;
+ const origin=$('origin').value;
+ state.name=$('char-name').value.trim().slice(0,12)||'旅人';
+ state.hair=$('hair-color').value;state.cloth=$('cloth-color').value;state.origin=origin;
+ if(origin==='guard'){state.def=4;state.maxHp=34;state.hp=34}
+ if(origin==='hunter'){state.atk=8}
+ state.started=true;
+ $('creator').classList.add('hidden');
+ setMessage('灰の中で、目を覚ます。','村は炎に呑まれた。生き残った君は、王都を目指す。遠くで鐘の音が聞こえる。');
+ updateUI();setTimeout(()=>showDialogue('旅人', '？？？', ['……生きている。','ここに留まるわけにはいかない。王都へ向かおう。'],()=>{}),150);
+}
+function setMessage(title,body){$('msg-title').textContent=title;$('msg-body').textContent=body}
+function renderActions(){
+ const a=$('actions');a.innerHTML='';
+ const add=(label,act,disabled=false)=>{const b=document.createElement('button');b.textContent=label;b.dataset.act=act;b.disabled=disabled;a.appendChild(b)};
+ switch(state.location){
+ case 'village':add('街道へ進む','to-road');add('焼け跡を調べる','search-village');break;
+ case 'road':add('王都の門へ向かう','to-capital');add('道端を調べる','search-road');break;
+ case 'capital':
+  add('冒険者ギルド','guild');add('鍛冶師の工房','smith');add('道具屋','shop');add('宿屋で休む（8 G）','rest');add('宮殿前広場','palace');add('平原へ出る','to-plain');add('市民と話す','citizen');break;
+ case 'plain':
+  add('王都へ戻る','to-capital');add('平原を探索する','encounter-plain');add('囁きの森へ進む','to-forest',!state.flags.magic);break;
+ case 'forest':
+  add('平原へ戻る','to-plain');add('森を探索する','encounter-forest');add('森の奥を調べる','forest-quest');add('黒岩の丘へ','to-hill',!state.flags.forest);break;
+ case 'hill':
+  add('森へ戻る','to-forest');add('丘の魔物を探す','encounter-hill');add(state.flags.chest?'空の宝箱':'宝箱を開ける','chest',state.flags.chest);if(state.quest.light&&!state.quest.lightDone)add('古い石碑を調べる','inspect-stone');break;
+ }
+}
+function travel(place){
+ $('loading').classList.remove('hidden');
+ setTimeout(()=>{
+  state.location=place;$('loading').classList.add('hidden');
+  if(place==='hill')state.flags.hill=true;
+  if(place==='capital'&&!state.flags.capital){
+   state.flags.capital=true;state.gold+=30;
+   setMessage('王都の門','衛兵は君の姿を見て、門を開いた。村の焼失を伝えると、ギルドへ行くよう勧められた。');
+   showDialogue('旅人','門番',['……その装備でここまで来たのか。','村のことは聞いた。まずは冒険者ギルドへ行け。','わずかだが路銀を渡そう。'],()=>{notify('30 Gを受け取った。');updateUI()});
+  }else{setMessage(locations[place].name,locations[place].desc);updateUI()}
+  if(musicEnabled)playMusic(place==='forest'||place==='hill'?'mystery':'calm');
+ },550);
+}
+function showDialogue(npcKey,npcName,lines,done){
+ dialogue={npcName,lines,index:0,done,kind:npcKey};
+ $('dialogue-npc-name').textContent=npcName;$('dialogue-you-name').textContent=state.name;
+ drawPortrait($('dialogue-you'),'hero');drawPortrait($('dialogue-npc'),npcKey);
+ $('dialogue-text').textContent=lines[0];$('dialogue-modal').classList.remove('hidden');
+}
+function nextDialogue(){
+ if(!dialogue)return;
+ dialogue.index++;
+ if(dialogue.index>=dialogue.lines.length){const d=dialogue.done;$('dialogue-modal').classList.add('hidden');dialogue=null;if(d)d();return}
+ $('dialogue-text').textContent=dialogue.lines[dialogue.index];
+}
+function openGuild(){
+ if(!state.flags.starter){
+  state.flags.starter=true;state.weapon='支給品の剣';state.armor='革の旅装';state.weaponBonus=0;state.armorBonus=0;state.atk+=2;state.def+=1;
+  showDialogue('guild','ギルド職員',['ここは冒険者ギルドだ。君のような生存者には、まず最低限の装備を渡そう。','支給品の剣と革の旅装だ。魔物の討伐依頼を受けるなら、平原から始めるといい。','北棟の術師は魔法を教えている。だが、まずは魔力の痕跡を集めてくれ。'],()=>{state.quest.magic=true;notify('初期装備を受け取った。クエスト「魔力の痕跡」が追加された。');updateUI()});
+ }else if(state.quest.magic&&!state.quest.magicDone){
+  if(state.counts.plainKills>=2){
+   state.quest.magicDone=true;state.flags.magic=true;state.learned.push('火花');state.magicSlots[0]='火花';
+   showDialogue('mage','北棟の術師',['魔力の痕跡を集めたようだね。よくやった。','その剣に魔力を通す感覚を覚えなさい。最初の術は「火花」だ。','魔法はMPを消費する。属性によって状態異常や相性も違う。'],()=>{notify('魔法「火花」を習得した！');updateUI()});
+  }else showDialogue('guild','ギルド職員',[`魔力の痕跡がまだ足りない。平原の魔物をあと${2-state.counts.plainKills}体倒してくれ。`]);
+ }else if(!state.quest.magicDone){
+  showDialogue('guild','ギルド職員',['依頼を探しているのか？ 魔力の痕跡を集めてくれ。']);
+ }else showDialogue('guild','ギルド職員',['討伐依頼は掲示板にある。森の調査も頼みたい。','危険な場所ほど良い素材が手に入る。準備を怠るな。']);
+}
+function openSmith(){
+ if(state.quest.smith&&!state.quest.smithDone&&(state.inventory['灰狼の牙']||0)>=2){checkSmithQuest();return}
+ if(!state.flags.starter){showDialogue('smith','鍛冶師',['装備を持たずに鍛造はできん。まずはギルドへ行きな。']);return}
+ if(!state.quest.smithDone&&!state.quest.smith){
+  showDialogue('smith','鍛冶師',['俺はこの工房の鍛冶師だ。武器を作るには魔物の素材がいる。','灰狼の牙を2つ持ってきな。そうすれば鍛造の基礎を教えてやる。'],()=>{state.quest.smith=true;notify('クエスト「鍛冶師の試験」が追加された。');updateUI()});return;
+ }
+ openModal('smith');
+}
+function openShop(){
+ state.flags.shop=true;
+ if(state.flags.forest&&!state.quest.shop&&!state.quest.shopDone){showDialogue('shop','道具屋の店主',['森の素材が不足していてね。薬草を3つ集めてくれないか。','お礼にゴールドを弾むよ。'],()=>{state.quest.shop=true;notify('クエスト「薬草の仕入れ」が追加された。');updateUI()});return}
+ if(state.quest.shop&&!state.quest.shopDone&&(state.inventory['薬草']||0)>=3){state.inventory['薬草']-=3;state.quest.shopDone=true;state.gold+=35;showDialogue('shop','道具屋の店主',['助かったよ。これで薬を作れる。約束の報酬だ。'],()=>{notify('薬草の仕入れ達成。35 Gを獲得！');updateUI()});return}
+ showDialogue('shop','道具屋の店主',['いらっしゃい。旅に必要なものなら揃えているよ。','薬や食材を買っていくかい？'],()=>openModal('shop'))
+}
+function openCitizen(){
+ if(state.flags.forest&&!state.quest.citizenDone&&!state.quest.citizen){
+  showDialogue('citizen','薬草売りの市民',['森で薬草を探しているんだ。古樹の枝をひとつ持ってきてくれないか。','お礼に、身を守る護符を渡そう。'],()=>{state.quest.citizen=true;notify('クエスト「森の薬草採集」が追加された。')});
+ }else if(state.quest.citizen&&state.inventory['古樹の枝']>0&&!state.quest.citizenDone){
+  state.inventory['古樹の枝']--;state.quest.citizenDone=true;state.inventory['王都の護符']=(state.inventory['王都の護符']||0)+1;if(!state.learned.includes('若葉の吸命'))state.learned.push('若葉の吸命');
+  showDialogue('citizen','薬草売りの市民',['助かったよ。これはお礼だ。王都に伝わる護符さ。','それと、森の魔力を吸い上げる術を教えよう。']);notify('王都の護符と魔法「若葉の吸命」を入手！');
+ }else showDialogue('citizen','王都の市民',['この街の中心には宮殿がある。','平原の先には森、その奥には黒岩の丘があるらしい。']);
+}
+function searchOnce(text,reward){setMessage('探索した',text);if(reward){state.inventory[reward]=(state.inventory[reward]||0)+1;notify(reward+'を入手した。')}updateUI()}
+function chest(){
+ if(state.flags.chest)return;
+ state.flags.chest=true;const drops=['森守りの首飾り','灰銀の指輪','薄明のイヤリング','黒岩の指輪','夜渡りのイヤリング'];
+ const item=drops[Math.floor(Math.random()*drops.length)];state.inventory[item]=(state.inventory[item]||0)+1;playSfx('chest');
+ showDialogue('citizen','古びた宝箱',['蓋がきしみながら開いた。中には古い装飾品がひとつ残されていた。',`${item}を手に入れた。`],()=>{updateUI();notify(item+'を入手！')});
+}
+function beginBattle(area){
+ if(battle)return;
+ const pool=enemyDefs[area];const d=clone(pool[Math.floor(Math.random()*pool.length)]);
+ battle={...d,maxHp:d.hp,status:null,playerStatus:null,turn:0};
+ $('battle-enemy-name').textContent=battle.name;$('battle-area').textContent=locations[state.location].name;
+ drawEnemy(battle.icon);$('battle-log').textContent=`${battle.name}が立ちはだかった。呼吸を整え、剣を構える。`;
+ $('battle-cutin').classList.remove('hidden');if(musicEnabled)playMusic('battle');refreshBattle();setTimeout(()=>{$('battle-cutin').classList.add('hidden');$('battle-modal').classList.remove('hidden')},850);
+}
+function drawEnemy(type){
+ const c=$('enemy-sprite'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+ if(type==='goblin'){rect(ctx,61,15,28,26,'#739064');rect(ctx,57,27,10,8,'#739064');rect(ctx,84,27,11,8,'#739064');rect(ctx,66,25,4,4,'#18131a');rect(ctx,80,25,4,4,'#18131a');rect(ctx,69,41,12,28,'#4e5146');rect(ctx,62,67,9,10,'#332b32');rect(ctx,80,67,9,10,'#332b32')}
+ else if(type==='wolf'){rect(ctx,50,36,57,30,'#77747c');rect(ctx,62,20,15,25,'#77747c');rect(ctx,85,21,17,25,'#77747c');rect(ctx,95,42,24,13,'#77747c');rect(ctx,103,45,3,3,'#d5b66f');rect(ctx,60,62,9,20,'#514753');rect(ctx,91,62,9,20,'#514753')}
+ else if(type==='boar'){rect(ctx,53,34,65,32,'#91634e');rect(ctx,92,40,28,20,'#a8795e');rect(ctx,105,38,7,9,'#e8d6b5');rect(ctx,61,62,10,17,'#47333a');rect(ctx,97,62,10,17,'#47333a');rect(ctx,68,43,4,4,'#17121a')}
+ else if(type==='treant'){rect(ctx,67,15,32,60,'#65533d');rect(ctx,48,34,25,12,'#65533d');rect(ctx,93,32,24,12,'#65533d');rect(ctx,71,23,5,5,'#b9a46e');rect(ctx,89,23,5,5,'#b9a46e');rect(ctx,53,6,55,18,'#35523b')}
+ else{rect(ctx,52,35,65,38,'#68616e');rect(ctx,58,19,20,24,'#807782');rect(ctx,91,13,20,29,'#807782');rect(ctx,70,27,5,5,'#cba86e');rect(ctx,94,27,5,5,'#cba86e');rect(ctx,66,70,13,12,'#403943');rect(ctx,92,70,13,12,'#403943')}
+}
+function refreshBattle(){
+ const st=stats(),e=battle;
+ $('battle-enemy-hp').textContent=`${Math.max(0,e.hp)}/${e.maxHp}`;$('battle-enemy-bar').style.width=Math.max(0,e.hp/e.maxHp*100)+'%';
+ $('battle-player-hp').textContent=`${state.hp}/${st.maxHp}`;$('battle-player-bar').style.width=Math.max(0,state.hp/st.maxHp*100)+'%';
+ $('battle-player-mp').textContent=`${state.mp}/${st.maxMp}`;$('battle-mp-bar').style.width=Math.max(0,state.mp/st.maxMp*100)+'%';
+}
+function logBattle(t){$('battle-log').textContent=t;refreshBattle()}
+function typeModifier(attackType,targetType){
+ if(attackType==='闇'&&targetType==='光')return 1.55;
+ if(attackType==='光'&&['炎','水','草'].includes(targetType))return 1.2;
+ if((attackType==='炎'&&targetType==='水')||(attackType==='水'&&targetType==='草')||(attackType==='草'&&targetType==='炎'))return .7;
+ return 1;
+}
+function battleAttack(){
+ if(!battle)return;let st=stats(),penalty=(state.status==='泡'||state.status==='鈍足')?0.7:1,mult=state.weaponElement?typeModifier(state.weaponElement,battle.element):1,dmg=Math.max(1,Math.floor((st.atk+Math.random()*4-battle.def*.35)*penalty*mult));
+ battle.hp-=dmg;playSfx('slash');let text=`剣で攻撃！ ${dmg} ダメージ。${mult>1?'属性相性が有利！':mult<1?'属性相性が不利…':''}`; 
+ afterPlayerAction(text);
+}
+function battleMagic(){
+ if(!state.learned.length){notify('魔法をまだ習得していない。');return}
+ const ready=state.magicSlots.filter((n,i,a)=>n&&a.indexOf(n)===i);if(!ready.length){notify('魔法スロットに魔法をセットしていない。バッグから設定できる。');return}showPicker('使用する魔法を選択',ready.map(n=>({label:`${n}（MP ${spells[n].cost}）`,value:n})),name=>castSpell(name));
+}
+function castSpell(name){
+ if(!battle||!name)return;const sp=spells[name];if(state.mp<sp.cost){notify('MPが足りない。');return}
+ state.mp-=sp.cost;playSfx('magic');
+ if(sp.element==='光'){const cured=!!state.status;state.status=null;const mult=typeModifier('光',battle.element),dmg=Math.max(1,Math.floor((sp.power+state.level*2-battle.def*.25)*mult));battle.hp-=dmg;afterPlayerAction(`浄光！ ${dmg} ダメージ。${mult>1?'光属性が敵に有効！':''}${cured?'あなたの状態異常も回復した。':''}`);return}
+ const mult=typeModifier(sp.element,battle.element),ailmentPenalty=(state.status==='泡'||state.status==='鈍足')?0.7:1,dmg=Math.max(1,Math.floor((sp.power+state.level*2-battle.def*.25)*mult*ailmentPenalty));
+ battle.hp-=dmg;if(sp.element==='闇')playSfx('magic');let note='';
+ if(sp.element==='草'){const recovered=Math.min(4,stats().maxMp-state.mp);state.mp+=recovered;note=`敵の魔力を吸収し、MPを${recovered}回復。`}
+ else if(Math.random()<sp.chance){battle.status=sp.status;note=`敵に${sp.status}を付与！`}
+ afterPlayerAction(`${name}！ ${dmg} ダメージ。${mult>1?'属性相性が有利！':mult<1?'属性相性が不利…':''} ${note}`);
+}
+function afterPlayerAction(text){
+ if(battle.hp<=0){logBattle(text+' 敵を倒した！');winBattle();return}
+ enemyTurn(text);
+}
+function enemyTurn(prefix){
+ let e=battle,st=stats();e.turn++;
+ let damage=Math.max(1,Math.floor(e.atk*(e.status==='鈍足'?.65:1)-st.def*.55+Math.random()*3));
+ if(e.status==='泡')damage=Math.floor(damage*.65);
+ if(state.status==='泡')damage=Math.floor(damage*.8);
+ if(e.status==='火傷'){e.hp-=3;prefix+=' 敵は火傷で3ダメージ。'}
+ if(state.status==='火傷'){state.hp-=2;prefix+=' 火傷でHPが2減った。'}
+ if(e.status==='鈍足'&&e.turn%2===0)damage=0;
+ if(damage>0)playSfx('hit');
+ state.hp=Math.max(0,state.hp-damage);
+ if(state.hp<=0){state.hp=1;state.location='capital';state.status=null;$('battle-modal').classList.add('hidden');if(musicEnabled)playMusic('calm');setMessage('敗走','力尽きる前に王都へ運ばれた。装備と所持品は失わなかった。');state.hp=Math.max(1,Math.floor(stats().maxHp*.5));updateUI();notify('王都で目を覚ました。');return}
+ if(state.status==='MP吸収'){state.mp=Math.max(0,state.mp-2);prefix+=' 魔力が吸われている。'}
+ if(damage>0&&Math.random()<.16){const ailments={炎:'火傷',水:'泡',草:'MP吸収',闇:'鈍足'};const ail=ailments[e.element];if(ail&&!state.status){state.status=ail;prefix+=` ${ail}状態になった。`}}
+ if(damage>0)prefix+=` 敵の反撃！ ${damage} ダメージ。`;else prefix+=' 敵の動きが鈍い。';
+ if(state.status&&e.turn%3===0&&state.status!=='火傷')state.status=null;
+ if(state.status==='火傷'&&e.turn%4===0)state.status=null;
+ if(e.hp<=0){winBattle();return}
+ logBattle(prefix);
+}
+function winBattle(){
+ const e=battle,area=state.location;state.xp+=e.xp;state.gold+=e.gold;
+ if(e.drop){state.inventory[e.drop]=(state.inventory[e.drop]||0)+1}
+ if(area==='plain')state.counts.plainKills++;
+ if(area==='forest')state.counts.forestKills++;
+ if(area==='hill')state.counts.hillKills++;
+ let levelText='';
+ while(state.xp>=state.level*20){state.xp-=state.level*20;state.level++;state.maxHp+=5;state.maxMp+=2;state.atk+=1;state.hp=stats().maxHp;state.mp=stats().maxMp;levelText=` レベルアップ！ Lv.${state.level}`}
+ if(state.quest.magic&&!state.quest.magicDone&&state.counts.plainKills>=2)levelText+=' ギルドへ戻ると魔法を習得できる。';
+ if(state.quest.smith&&!state.quest.smithDone&&(state.inventory['灰狼の牙']||0)>=2)levelText+=' 鍛冶師に素材を届けられる。';
+ if(area==='forest'&&!state.flags.forest&&state.counts.forestKills>=2){state.flags.forest=true;if(!state.learned.includes('水泡'))state.learned.push('水泡');levelText+=' 森の調査達成。魔法「水泡」を習得し、丘への道を発見した。'}
+ if(area==='hill'&&state.counts.hillKills>=2&&!state.quest.light){state.quest.light=true;if(!state.learned.includes('影縫い'))state.learned.push('影縫い');levelText+=' 魔法「影縫い」を習得。石碑に光の魔法の気配が宿った。'}
+ $('battle-modal').classList.add('hidden');battle=null;playSfx('victory');if(musicEnabled)playMusic('calm');updateUI();
+ setMessage('勝利','魔物を退けた。経験値、ゴールド、素材を獲得した。'+levelText);notify('戦闘に勝利！ '+(e.drop?e.drop+'を入手。':'')+levelText);
+}
+function battlePotion(){
+ const available=state.potionSlots.filter(n=>n&&(state.inventory[n]||0)>0);
+ if(!available.length){notify('使えるポーションがない。');return}
+ showPicker('ポーションを選択',available.map(n=>({label:`${n} ×${state.inventory[n]}`,value:n})),n=>{
+  state.inventory[n]--;const it=items[n];
+  if(it.effect==='hp')state.hp=Math.min(stats().maxHp,state.hp+it.amount);
+  if(it.effect==='mp')state.mp=Math.min(stats().maxMp,state.mp+it.amount);
+  if(it.effect==='clean')state.status=null;
+  enemyTurn(`${n}を使った。`);
+ });
+}
+function battleRun(){if(Math.random()<.78){battle=null;$('battle-modal').classList.add('hidden');if(musicEnabled)playMusic('calm');notify('戦闘から離脱した。')}else enemyTurn('逃げられない！')}
+function showPicker(title,options,callback){
+ const html=`<div class="window-head"><h2>${safeText(title)}</h2><button class="closebtn" data-act="close-picker">戻る</button></div><div id="picker-options">${options.map((o,i)=>`<button style="width:100%;margin:4px 0;text-align:left" data-pick="${i}">${safeText(o.label)}</button>`).join('')||'<p class="small">選択できるものがない。</p>'}</div>`;
+ $('modal-title').textContent=title;$('modal-body').innerHTML=html;$('modal').classList.remove('hidden');
+ $('picker-options')?.addEventListener('click',e=>{let b=e.target.closest('[data-pick]');if(!b)return;let o=options[Number(b.dataset.pick)];$('modal').classList.add('hidden');callback(o.value)});
+}
+function openModal(type){
+ const modal=$('modal'),body=$('modal-body');modal.classList.remove('hidden');body.innerHTML='';
+ const titles={menu:'メニュー / 設定',bag:'バックパック・装備',map:'地域マップ',quests:'クエスト一覧',smith:'鍛冶工房',shop:'道具屋',magic:'魔法の管理'};
+ $('modal-title').textContent=titles[type]||'メニュー';
+ if(type==='menu'){
+  body.innerHTML=`<div class="card"><div class="card-title">冒険の設定</div><div class="row"><button data-act="toggle-audio">効果音・BGM：${musicEnabled?'ON':'OFF'}</button><button data-act="save">セーブする</button><button data-act="load">ロードする</button></div><p class="small">セーブデータはこのブラウザの端末内に保存されます。別の端末とは共有されません。</p></div><div class="card"><div class="card-title">操作方法</div><p>画面下のバッグ・マップ・魔法から各画面を開けます。戦闘はコマンド選択式です。</p></div><div class="card"><div class="card-title">ゲーム情報</div><p>灰燼の王都 — オリジナルのドット絵ダークファンタジーRPG</p></div>`;
+ }else if(type==='quests')renderQuests(body);
+ else if(type==='bag')renderBag(body);
+ else if(type==='map')renderMap(body);
+ else if(type==='smith')renderSmith(body);
+ else if(type==='shop')renderShop(body);
+ else if(type==='magic')renderMagic(body);
+}
+function renderQuests(body){
+ const q=[
+ ['王都への到着','王都の門をくぐる',state.flags.capital],
+ ['冒険者の支度','ギルドで初期装備を受け取る',state.flags.starter],
+ ['魔力の痕跡','平原の魔物を2体討伐し、ギルドへ報告する',state.quest.magicDone],
+ ['鍛冶師の試験','灰狼の牙を2つ集め、鍛冶師に届ける',state.quest.smithDone],
+ ['森の調査','囁きの森の魔物を2体討伐する',state.flags.forest],
+ ['黒岩の丘','丘の魔物を2体討伐し、石碑を調べる',state.flags.hill&&state.quest.lightDone],
+ ['市民の頼み','古樹の枝を市民へ届ける',state.quest.citizenDone],
+ ['薬草の仕入れ','薬草を3つ集めて道具屋に届ける',state.quest.shopDone],
+ ['光の石碑','黒岩の丘の石碑から光の魔法を習得する',state.quest.lightDone]
+ ];
+ body.innerHTML=q.map(([n,d,done])=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="card-title">${safeText(n)}</span><span class="${done?'good':'muted'}">${done?'達成':'未達成'}</span></div><p>${safeText(d)}</p></div>`).join('');
+}
+function renderBag(body){
+ const slots=[['neck','首：ネックレス'],['earL','左耳：イヤリング'],['earR','右耳：イヤリング'],['ringL','左手：指輪'],['ringR','右手：指輪'],['boots','足元：装飾枠']];
+ const inv=Object.entries(state.inventory).filter(([n,v])=>v>0);
+ body.innerHTML=`<div class="two"><div><div class="card"><div class="card-title">${safeText(state.name)}</div><p>武器：${safeText(state.weapon||'なし')}${state.weaponElement?'（'+safeText(state.weaponElement)+'属性）':''}<br>防具：${safeText(state.armor||'なし')}</p><p>攻撃 ${stats().atk} / 防御 ${stats().def}</p></div><div class="equip-layout"><div class="equip-slot earl">左耳<br>${state.equipment.earL||'イヤリング'}</div><div class="equip-slot neck">首<br>${state.equipment.neck||'ネックレス'}</div><div class="equip-slot earr">右耳<br>${state.equipment.earR||'イヤリング'}</div><div class="equip-slot ringl">左手<br>${state.equipment.ringL||'指輪'}</div><div class="portrait hero-cell"><canvas id="bag-hero" width="100" height="130"></canvas></div><div class="equip-slot ringr">右手<br>${state.equipment.ringR||'指輪'}</div><div class="equip-slot boots">足元<br>${state.equipment.boots||'装備枠'}</div></div><div class="card"><div class="card-title">ポーション枠（3つ）</div>${state.potionSlots.map((n,i)=>`<div class="equip-slot">枠 ${i+1}：${n||'未設定'} <button data-act="set-potion" data-index="${i}" style="float:right;padding:3px 5px;min-height:25px;font-size:9px">変更</button></div>`).join('')}</div></div><div><button style="width:100%;margin-bottom:7px" data-act="magic">✧ 魔法スロットを管理</button><div class="card"><div class="card-title">所持品</div><div class="inventory-list">${inv.map(([n,v])=>`<div class="inventory-item"><span>${safeText(n)} ×${v}<br><span class="small">${safeText(items[n]?.desc||accessories[n]?.desc||'装飾品')}</span></span>${accessories[n]?`<button data-act="equip" data-item="${safeText(n)}">装備</button>`:items[n]?.type==='potion'?`<button data-act="use-item" data-item="${safeText(n)}">使用</button><button data-act="assign-potion" data-item="${safeText(n)}">枠へ</button>`:''}</div>`).join('')||'<p class="small">所持品はありません。</p>'}</div></div></div></div>`;
+ drawPortrait($('bag-hero'),'hero');
+}
+function renderMap(body){
+ const accessible=['village','road','capital','plain',...(state.flags.magic?['forest']:[]),...(state.flags.forest?['hill']:[])];
+ body.innerHTML=`<p class="small">王都を中心に、平原・森・岩の丘へと広がる。</p><div class="card" style="text-align:center;line-height:2.2">　　　　　　⛰ 黒岩の丘<br>　　　　　　 │<br>　🔥 囁きの森 ─── 🌾 薄暮の平原<br>　　　　　　　　　│<br>村の焼け跡 ─ 街道 ─ 🏰 王都</div><div class="two">${accessible.filter(k=>!['village','road'].includes(k)).map(k=>`<button data-act="travel" data-place="${k}" ${state.location===k?'disabled':''}>${safeText(locations[k].name)}へ</button>`).join('')}</div><p class="small">未解放の地域はストーリーを進めると移動できます。</p>`;
+}
+function renderMagic(body){
+ body.innerHTML=`<p class="small">習得した魔法を4つの枠へセットできます。戦闘中に「魔法を選ぶ」から使用します。</p><div class="card"><div class="card-title">魔法スロット</div>${state.magicSlots.map((n,i)=>`<div class="equip-slot">枠 ${i+1}：${n||'空き'} <button data-act="spell-slot" data-index="${i}" style="float:right;min-height:25px;padding:3px 6px;font-size:9px">設定</button></div>`).join('')}</div><div class="card"><div class="card-title">習得済み魔法</div>${state.learned.map(n=>`<div class="inventory-item"><span>${safeText(n)}（${spells[n].element}）<br><span class="small">${safeText(spells[n].desc)}</span></span></div>`).join('')||'<p class="small">まだ魔法を習得していない。</p>'}</div><div class="small">属性：炎・水・草・闇・光。光の魔法は味方の状態異常を回復できます。</div>`;
+}
+const forgeRecipes=[
+ {name:'灰牙の剣',cost:{'灰狼の牙':2},gold:25,atk:4,desc:'灰狼の牙を芯にした剣。攻撃力 +4'},
+ {name:'黒鉄の剣',cost:{'灰狼の牙':1,'黒鉄鉱':3},gold:55,atk:8,desc:'黒鉄を鍛えた重い剣。攻撃力 +8'},
+ {name:'古樹の護り',cost:{'古樹の枝':3,'黒鉄鉱':1},gold:45,def:6,desc:'古樹の枝を織り込んだ防具。防御力 +6'},
+ {name:'炎牙の剣',cost:{'炎核':2,'灰狼の牙':1},gold:45,atk:7,element:'炎',desc:'赤い炎をまとった剣。炎属性・攻撃力 +7'},
+ {name:'水紋の剣',cost:{'水晶片':2,'黒鉄鉱':1},gold:48,atk:7,element:'水',desc:'水流のような刃紋を持つ剣。水属性・攻撃力 +7'},
+ {name:'古樹の刃',cost:{'古樹の魔晶':2,'古樹の枝':1},gold:48,atk:7,element:'草',desc:'緑の魔力を宿す剣。草属性・攻撃力 +7'},
+ {name:'夜喰らい',cost:{'夜石':2,'灰狼の牙':1},gold:62,atk:9,element:'闇',desc:'薄闇をまとった曲刀。闇属性・攻撃力 +9'},
+ {name:'黎明の剣',cost:{'聖片':2,'黒鉄鉱':2},gold:75,atk:10,element:'光',desc:'淡い光を放つ聖剣。光属性・攻撃力 +10'}
+];
+function renderSmith(body){
+ const recipes=forgeRecipes;
+ const anywhere=state.smithLevel>=5;
+ body.innerHTML=`<div class="card"><div class="card-title">鍛冶師の工房</div><p>鍛冶レベル：${state.smithLevel}/5</p><p class="small">${anywhere?'鍛冶の極意を会得した。どこでも鍛造できる。':'工房でのみ鍛造できます。鍛造を重ねると鍛冶レベルが上がります。'}</p><p>素材：灰狼の牙 ${state.inventory['灰狼の牙']||0} / 黒鉄鉱 ${state.inventory['黒鉄鉱']||0} / 古樹の枝 ${state.inventory['古樹の枝']||0}</p></div>${recipes.map((r,i)=>`<div class="card"><div class="card-title">${r.name}${r.element?'【'+r.element+'属性】':''}</div><p>${r.desc}</p><p class="small">素材：${Object.entries(r.cost).filter(([k,v])=>v>0).map(([k,v])=>`${k} ×${v}`).join('、')} / ${r.gold} G</p><button data-act="forge" data-recipe="${i}" ${!anywhere&&state.location!=='capital'?'disabled':''}>鍛造する</button></div>`).join('')}`;
+}
+function renderShop(body){
+ const products=[['回復薬',10,'HPを30回復'],['魔力薬',12,'MPを12回復'],['状態異常薬',15,'状態異常を回復'],['干し肉',5,'旅の食材'] ];
+ body.innerHTML=`<div class="card"><div class="card-title">道具屋</div><p>所持金：${state.gold} G</p><p class="small">店主「旅に必要なものなら揃えているよ。」</p></div>${products.map(([n,c,d])=>`<div class="inventory-item"><span>${n} — ${d}<br><b class="gold">${c} G</b></span><button data-act="buy" data-item="${n}" data-cost="${c}">購入</button></div>`).join('')}`;
+}
+function forge(i){
+ const r=forgeRecipes[i];if(!r)return;
+ if(state.location!=='capital'&&state.smithLevel<5){notify('鍛冶師の工房でのみ鍛造できます。');return}
+ if(state.gold<r.gold||Object.entries(r.cost).some(([k,v])=>(state.inventory[k]||0)<v)){notify('素材かゴールドが足りない。');return}
+ state.gold-=r.gold;Object.entries(r.cost).forEach(([k,v])=>state.inventory[k]-=v);
+ if(r.atk){state.weapon=r.name;state.weaponBonus=r.atk;state.weaponElement=r.element||null}
+ if(r.def){state.armor=r.name;state.armorBonus=r.def}
+ state.smithLevel=Math.min(5,state.smithLevel+1);playSfx('forge');notify(`${r.name}を鍛造した！ 鍛冶Lv.${state.smithLevel}`);updateUI();openModal('smith');
+}
+function buy(n,c){if(state.gold<c){notify('ゴールドが足りない。');return}state.gold-=c;state.inventory[n]=(state.inventory[n]||0)+1;notify(n+'を購入した。');updateUI();openModal('shop')}
+function equipItem(n){
+ const def=accessories[n];if(!def)return;
+ const slots=def.slot==='neck'?['neck']:def.slot==='ear'?['earL','earR']:['ringL','ringR'];
+ if((state.inventory[n]||0)<1){notify('その装飾品は所持していない。');return}
+ const free=slots.find(k=>!state.equipment[k]);
+ const slot=free||slots[0];if(state.equipment[slot])state.inventory[state.equipment[slot]]=(state.inventory[state.equipment[slot]]||0)+1;state.inventory[n]--;state.equipment[slot]=n;
+ notify(n+'を装備した。');openModal('bag');updateUI();
+}
+function useItem(n){const it=items[n];if(!it||it.type!=='potion'||(state.inventory[n]||0)<1)return;state.inventory[n]--;if(it.effect==='hp')state.hp=Math.min(stats().maxHp,state.hp+it.amount);if(it.effect==='mp')state.mp=Math.min(stats().maxMp,state.mp+it.amount);if(it.effect==='clean')state.status=null;notify(n+'を使った。');updateUI();openModal('bag')}
+function assignPotion(n,i){state.potionSlots[i]=n;notify(`${n}をポーション枠${i+1}に設定。`);openModal('bag')}
+function setPotionSlot(i){
+ const list=['回復薬','魔力薬','状態異常薬'];showPicker('ポーション枠を選択',list.map(n=>({label:`${n}（所持 ${state.inventory[n]||0}）`,value:n})),n=>assignPotion(n,i));
+}
+function setSpellSlot(i){showPicker('魔法スロットを設定',state.learned.map(n=>({label:`${n}（${spells[n].element}）`,value:n})).concat([{label:'空にする',value:null}]),n=>{state.magicSlots[i]=n;openModal('magic')})}
+function checkSmithQuest(){
+ if(state.quest.smith&&!state.quest.smithDone&&(state.inventory['灰狼の牙']||0)>=2){
+  state.inventory['灰狼の牙']-=2;state.quest.smithDone=true;state.flags.smith=true;state.smithLevel=1;
+  showDialogue('smith','鍛冶師',['よし、十分な素材だ。これでお前も鍛造の基礎を覚えた。','ここでは属性武器や特殊な防具も作れる。素材を集めて持ってこい。'],()=>{notify('鍛冶師の試験達成。鍛造が解放された！');updateUI()});
+ }
+}
+function inspectSpecial(){
+ if(state.location==='forest'&&!state.flags.forest&&state.counts.forestKills>=2){state.flags.forest=true;notify('森の奥へ続く道が開いた。');updateUI()}
+ if(state.location==='hill'&&state.quest.light&&!state.quest.lightDone){
+  state.quest.lightDone=true;state.learned.push('浄光');if(state.learned.length<=4)state.magicSlots[state.learned.length-1]='浄光';
+  showDialogue('mage','石碑の声',['……光は、闇を照らすだけではない。','その光は、あらゆる穢れを洗い流す。','魔法「浄光」を習得した。'],()=>updateUI());
+ }
+}
+function action(act,el){
+ switch(act){
+ case 'menu':openModal('menu');break;case 'bag':openModal('bag');break;case 'map':openModal('map');break;case 'quests':openModal('quests');break;case 'magic':openModal('magic');break;
+ case 'close':$('modal').classList.add('hidden');break;case 'close-picker':$('modal').classList.add('hidden');break;
+ case 'dialogue-next':nextDialogue();break;
+ case 'to-road':travel('road');break;case 'to-capital':travel('capital');break;case 'to-plain':travel('plain');break;case 'to-forest':if(state.flags.magic)travel('forest');break;case 'to-hill':if(state.flags.forest)travel('hill');break;
+ case 'search-village':searchOnce('崩れた荷車のそばに薬草が残っていた。','薬草');break;
+ case 'search-road':searchOnce('道端に落ちていた小袋から、わずかな路銀を見つけた。');state.gold+=5;updateUI();break;
+ case 'guild':openGuild();break;case 'smith':openSmith();break;case 'shop':openShop();break;case 'rest':if(state.gold>=8){state.gold-=8;state.hp=stats().maxHp;state.mp=stats().maxMp;state.status=null;notify('宿屋で休み、HP・MPが全回復した。');updateUI()}else notify('宿泊費が足りない。');break;
+ case 'palace':showDialogue('gate','宮殿の衛兵',['宮殿は王族と評議会の居所だ。今はまだ、君を通すわけにはいかない。']);break;case 'citizen':openCitizen();break;
+ case 'encounter-plain':beginBattle('plain');break;case 'encounter-forest':beginBattle('forest');break;case 'encounter-hill':beginBattle('hill');break;
+ case 'forest-quest':
+  if(state.counts.forestKills>=2){state.flags.forest=true;state.quest.forestDone=true;notify('森の調査を達成。丘への道が開いた。');updateUI()}
+  else showDialogue('citizen','森の気配',['森の奥から魔物の気配がする。','この場所の魔物を2体倒せば、奥へ続く道が見つかるかもしれない。']);break;
+ case 'chest':chest();break;case 'inspect-stone':inspectSpecial();break;
+ case 'travel':$('modal').classList.add('hidden');travel(el.dataset.place);break;
+ case 'toggle-audio':musicEnabled=!musicEnabled;if(!musicEnabled)stopMusic();else playMusic('calm');openModal('menu');break;
+ case 'save':saveGame();break;case 'load':loadGame();break;
+ case 'buy':buy(el.dataset.item,Number(el.dataset.cost));break;
+ case 'forge':forge(Number(el.dataset.recipe));break;
+ case 'equip':equipItem(el.dataset.item);break;case 'use-item':useItem(el.dataset.item);break;
+ case 'assign-potion':showPicker('設定する枠を選択',[0,1,2].map(i=>({label:`ポーション枠 ${i+1}`,value:i})),i=>assignPotion(el.dataset.item,i));break;
+ case 'set-potion':setPotionSlot(Number(el.dataset.index));break;
+ case 'spell-slot':setSpellSlot(Number(el.dataset.index));break;
+ case 'battle-attack':battleAttack();break;case 'battle-magic':battleMagic();break;case 'battle-potion':battlePotion();break;case 'battle-run':battleRun();break;
+ }
+ if(act==='forge'||act==='buy'||act==='equip')checkSmithQuest();
+}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&!el.disabled)action(el.dataset.act,el)});
+$('start-game').addEventListener('click',startGame);
+function saveGame(){try{localStorage.setItem('ashenCapitalSaveV2',JSON.stringify(state));notify('セーブしました。')}catch(e){notify('このブラウザではセーブできませんでした。')}}
+function loadGame(){try{const raw=localStorage.getItem('ashenCapitalSaveV2');if(!raw){notify('セーブデータがありません。');return}const v=JSON.parse(raw);if(!v||v.saveVersion!==2)throw new Error('version');state=Object.assign(fresh(),v);$('creator').classList.add('hidden');$('modal').classList.add('hidden');updateUI();notify('ロードしました。')}catch(e){notify('セーブデータを読み込めませんでした。')}}
+function playMusic(mode){
+ musicMode=mode;
+ if(!musicEnabled)return;
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(!ambient){ambient=new AC();if(ambient.state==='suspended')ambient.resume()}
+  if(ambientTimer)clearInterval(ambientTimer);
+  const ctx=ambient,notes=mode==='battle'?[110,130.81,146.83,98]:mode==='mystery'?[146.83,174.61,196,130.81]:[196,220,246.94,164.81];
+  let i=0;
+  const playNote=()=>{if(!musicEnabled||!ambient)return;const o=ctx.createOscillator(),g=ctx.createGain();o.type=mode==='battle'?'sawtooth':'triangle';o.frequency.value=notes[i++%notes.length];g.gain.setValueAtTime(.0001,ctx.currentTime);g.gain.exponentialRampToValueAtTime(mode==='battle'?.025:.012,ctx.currentTime+.04);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+(mode==='battle'?.28:.65));o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+(mode==='battle'?.3:.68))};
+  playNote();ambientTimer=setInterval(playNote,mode==='battle'?310:720);
+ }catch(e){}
+}
+function stopMusic(){musicEnabled=false;if(ambientTimer)clearInterval(ambientTimer);ambientTimer=null}
+document.addEventListener('pointerdown',()=>{if(musicEnabled&&state.started)playMusic(musicMode)},{once:true});
+$('hair-color').addEventListener('input',previewCreator);$('cloth-color').addEventListener('input',previewCreator);
+function previewCreator(){const c=$('creator-sprite'),ctx=c.getContext('2d');ctx.clearRect(0,0,80,100);drawHero(ctx,23.7,35.5,1.55,{hair:$('hair-color').value,cloth:$('cloth-color').value})}
+$('char-name').addEventListener('keydown',e=>{if(e.key==='Enter')startGame()});
+previewCreator();drawWorld();updateUI();
+})();
+</script>
+</body>
+</html>
